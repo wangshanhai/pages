@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="电商图片工具：Windows 本地批量抠图、白底、多平台规格、水印与压缩。图片不上传，装好即离线运行，支持命令行与 RPA 调用。">
+<meta name="theme-color" content="#0FDC78">
+<title>电商图片工具 · 批量抠图与多平台规格</title>
+<link rel="icon" href="assets/logo.png">
+<style>
+  :root {
+    --green: #0FDC78;
+    --green-dark: #02743B;
+    --green-deep: #004D26;
+    --green-soft: #E9FFF3;
+    --bg: #F6F8F6;
+    --surface: #FFFFFF;
+    --text: #161A17;
+    --muted: #5D6660;
+    --border: #E3E9E4;
+    --radius: 18px;
+    --shadow: 0 18px 40px rgba(16, 40, 24, .08);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background:
+      radial-gradient(900px 520px at 50% -12%, #DFFFF0 0%, rgba(223,255,240,0) 72%),
+      var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  img { max-width: 100%; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; text-decoration: none; }
+  .brand img { width: 36px; height: 36px; border-radius: 10px; }
+  .nav-links { display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--muted); }
+  .nav-links a { text-decoration: none; }
+  .nav-links a:hover { color: var(--green-deep); }
+  .nav-cta {
+    text-decoration: none; background: var(--green); color: var(--green-deep);
+    padding: 9px 16px; border-radius: 999px; font-weight: 650; font-size: 14px;
+  }
+
+  .hero { display: grid; grid-template-columns: 1.02fr .98fr; gap: 46px; align-items: center; padding: 44px 0 64px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--green-dark); font-weight: 650; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.14; letter-spacing: -.02em; margin: 14px 0 18px; }
+  h1 span { color: var(--green-dark); }
+  .hero p { font-size: 16px; line-height: 1.85; color: var(--muted); max-width: 520px; margin: 0; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 26px 0 16px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 14px 22px; border-radius: 999px; font-size: 15px; font-weight: 650;
+    text-decoration: none; transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary { background: var(--green); color: var(--green-deep); box-shadow: 0 10px 24px rgba(15, 220, 120, .28); }
+  .btn-ghost { background: #fff; border: 1px solid var(--border); color: var(--text); }
+  .meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+
+  .hero-visual { display: flex; flex-direction: column; gap: 12px; }
+  .window {
+    background: #fff; border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .titlebar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #F2F4F3; border-bottom: 1px solid var(--border); }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 10px; height: 10px; border-radius: 50%; background: #D8DED9; display: block; }
+  .titlebar span { font-size: 12px; color: var(--muted); margin-left: 6px; }
+  .window img { display: block; width: 100%; }
+  .hero-cap { font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding-bottom: 8px; }
+  .strip-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .strip-item strong { display: block; font-size: 15px; margin-bottom: 4px; }
+  .strip-item span { font-size: 12px; color: var(--muted); }
+
+  section { padding: 68px 0; }
+  .section-head { text-align: center; max-width: 660px; margin: 0 auto 36px; }
+  .section-head h2 { font-size: 32px; letter-spacing: -.01em; margin: 0 0 10px; }
+  .section-head p { color: var(--muted); font-size: 15px; line-height: 1.8; margin: 0; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+  .card h3 { font-size: 15px; margin: 0 0 8px; }
+  .card p { font-size: 13px; line-height: 1.75; color: var(--muted); margin: 0; }
+  .dot { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--green); margin-bottom: 14px; }
+
+  .showcase { display: grid; gap: 22px; }
+  .shot { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .shot img { display: block; width: 100%; border-radius: 12px; }
+  .shot p { font-size: 13px; color: var(--muted); margin: 14px 4px 2px; line-height: 1.7; }
+  .shot strong { color: var(--text); }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+  .step-num { font-size: 13px; font-weight: 700; color: var(--green-dark); background: var(--green-soft); display: inline-block; padding: 4px 10px; border-radius: 999px; margin-bottom: 14px; }
+  .step h3 { font-size: 16px; margin: 0 0 8px; }
+  .step p { font-size: 13px; line-height: 1.8; color: var(--muted); margin: 0; }
+
+  pre {
+    margin: 0; padding: 20px 22px; border-radius: var(--radius);
+    background: #10201A; color: #D8F5E6; font-size: 13px; line-height: 1.9;
+    overflow-x: auto; border: 1px solid #173A2B;
+  }
+  pre .c { color: #6E8C7D; }
+  pre .k { color: #7BE3AE; }
+  .cli { display: grid; grid-template-columns: 1.25fr .75fr; gap: 22px; align-items: start; }
+  .cli-note { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+  .cli-note h3 { font-size: 15px; margin: 0 0 10px; }
+  .cli-note ul { margin: 0; padding-left: 18px; }
+  .cli-note li { font-size: 13px; line-height: 1.9; color: var(--muted); }
+  .cli-note code, .inline-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; background: var(--green-soft); color: var(--green-dark);
+    padding: 1px 6px; border-radius: 6px;
+  }
+
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 10px; }
+  details summary { cursor: pointer; font-size: 14px; font-weight: 600; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: "+"; float: right; color: var(--green-dark); font-weight: 700; }
+  details[open] summary::after { content: "−"; }
+  details p { margin: 10px 0 0; font-size: 13px; line-height: 1.8; color: var(--muted); }
+
+  .donate {
+    display: grid; grid-template-columns: 1fr 240px; gap: 28px; align-items: center;
+    background: var(--green-soft); border: 1px solid #C9F5DC; border-radius: 22px; padding: 34px;
+  }
+  .donate h2 { font-size: 28px; margin: 0 0 12px; }
+  .donate p { font-size: 14px; line-height: 1.9; color: #305443; margin: 0; }
+  .qr { background: #fff; border-radius: 18px; padding: 14px; text-align: center; box-shadow: var(--shadow); }
+  .qr img { display: block; width: 100%; border-radius: 10px; }
+  .qr span { display: block; margin-top: 8px; font-size: 12px; color: var(--muted); }
+
+  .disclaimer { font-size: 12px; line-height: 1.9; color: var(--muted); background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  footer { padding: 32px 0 56px; color: var(--muted); font-size: 12px; text-align: center; border-top: 1px solid var(--border); }
+  footer a { color: var(--green-dark); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 34px; padding-top: 26px; }
+    .hero-visual { order: -1; }
+    .strip, .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3, .steps, .cli { grid-template-columns: 1fr; }
+    .donate { grid-template-columns: 1fr; text-align: center; }
+    .qr { max-width: 220px; margin: 0 auto; }
+  }
+  @media (max-width: 620px) {
+    .nav-links { display: none; }
+    .strip, .grid-4 { grid-template-columns: 1fr; }
+    .section-head h2 { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#">
+      <img src="assets/logo.png" alt="电商图片工具">
+      电商图片工具
+    </a>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#shots">效果</a>
+      <a href="#how">怎么用</a>
+      <a href="#cli">命令行</a>
+      <a href="#faq">常见问题</a>
+      <a href="#donate">赞赏</a>
+    </div>
+    <a class="nav-cta" href="https://github.com/wangshanhai/ecom-img/releases/latest/download/EcomImg-win64.zip">下载</a>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">Windows 10 / 11 · 离线运行 · 图片不上传</div>
+      <h1>一套原图，<br><span>出齐全平台规格。</span></h1>
+      <p>淘宝 800×800、拼多多 750×750、抖音 3:4、亚马逊 1000×1000 留白。选好原图文件夹、勾平台、点开始，抠图、白底、改尺寸、水印、压体积一次跑完，输出目录层级原样保留。</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/wangshanhai/ecom-img/releases/latest/download/EcomImg-win64.zip">下载 Windows 版</a>
+        <a class="btn btn-ghost" href="https://github.com/wangshanhai/ecom-img">查看源码</a>
+      </div>
+      <div class="meta">
+        <span>v1.0</span>
+        <span>压缩包约 238 MB（内置模型）</span>
+        <span>无需显卡</span>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="window">
+        <div class="titlebar">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <span>电商图片批量处理</span>
+        </div>
+        <img src="assets/app.png" alt="电商图片工具界面">
+      </div>
+      <p class="hero-cap">界面只有三步：选原图、选输出、勾平台</p>
+    </div>
+  </header>
+
+  <div class="strip">
+    <div class="strip-item"><strong>全本地处理</strong><span>模型跑本机 CPU，不联网</span></div>
+    <div class="strip-item"><strong>规格可配置</strong><span>改 yaml 就生效，不用重打包</span></div>
+    <div class="strip-item"><strong>图形界面 + 命令行</strong><span>同一套逻辑，能挂 RPA</span></div>
+    <div class="strip-item"><strong>断点续跑</strong><span>中断重跑自动跳过已完成</span></div>
+  </div>
+
+  <section id="features">
+    <div class="section-head">
+      <h2>该省的时间，省下来</h2>
+      <p>上架前最耗时的重复劳动，交给一次批量任务。</p>
+    </div>
+    <div class="grid-4">
+      <div class="card"><span class="dot"></span><h3>AI 抠图</h3><p>内置 ISNet 通用模型，单主体商品图边缘干净，白底图也不会误伤主体。</p></div>
+      <div class="card"><span class="dot"></span><h3>白底 / 透明底</h3><p>白底直出可上架；透明底输出 PNG，方便再排版到详情页。</p></div>
+      <div class="card"><span class="dot"></span><h3>多平台一次出全</h3><p>淘宝、拼多多、抖音、京东、亚马逊，勾几个就出几套。</p></div>
+      <div class="card"><span class="dot"></span><h3>按体积压缩</h3><p>填目标 KB，自动二分质量压到体积以下，不用反复试。</p></div>
+      <div class="card"><span class="dot"></span><h3>水印与命名</h3><p>中文水印、五个位置；文件名按 <code class="inline-code">{name}_{platform}</code> 自动生成。</p></div>
+      <div class="card"><span class="dot"></span><h3>递归 + 并发</h3><p>支持按类目分文件夹，输出保持同层级；多线程提速。</p></div>
+      <div class="card"><span class="dot"></span><h3>失败不中断</h3><p>单张坏图只记日志，不影响整批，跑完列出失败清单。</p></div>
+      <div class="card"><span class="dot"></span><h3>离线可用</h3><p>模型随包内置，装好之后完全不需要网络。</p></div>
+    </div>
+  </section>
+
+  <section id="shots">
+    <div class="section-head">
+      <h2>效果说话</h2>
+      <p>同一张竖版实拍图，处理前后对照；细结构、半透明件都在。</p>
+    </div>
+    <div class="showcase">
+      <div class="shot">
+        <img src="assets/before-after.png" alt="抠图白底前后对比">
+        <p><strong>抠图 + 白底</strong>：山景背景整片去掉，车身轮廓完整，白底可直接上架。</p>
+      </div>
+      <div class="shot">
+        <img src="assets/detail.png" alt="细结构质量对比">
+        <p><strong>细结构不糊</strong>：轮辐、刹车盘孔位、排气管纹路保留，没有糊成一片。</p>
+      </div>
+      <div class="shot">
+        <img src="assets/sizes.png" alt="多平台尺寸输出">
+        <p><strong>一套图出全平台</strong>：文件名自动带平台后缀，<code class="inline-code">商品A_taobao.jpg</code>、<code class="inline-code">商品A_pdd.jpg</code>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="section-head">
+      <h2>三步开始</h2>
+      <p>解压即用，不需要装 Python，也不需要显卡。</p>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="step-num">01</span><h3>下载并解压</h3><p>从 GitHub Releases 下载 <code class="inline-code">EcomImg-win64.zip</code>，解压到英文路径目录，模型已内置。</p></div>
+      <div class="step"><span class="step-num">02</span><h3>选两个文件夹</h3><p>选原图文件夹（支持子目录分类目）和输出文件夹，勾选要出的平台尺寸。</p></div>
+      <div class="step"><span class="step-num">03</span><h3>点开始处理</h3><p>跑完点「打开输出文件夹」，成品按原目录结构分好，可直接上架。</p></div>
+    </div>
+  </section>
+
+  <section id="cli">
+    <div class="section-head">
+      <h2>也能是一条命令</h2>
+      <p>图形界面背后的同一套流水线，命令行入口方便接进 RPA、批处理或定时任务。</p>
+    </div>
+    <div class="cli">
+      <pre><code><span class="c"># 抠图 + 白底 + 淘宝/拼多多规格</span>
+电商图片处理.exe --cli ^
+  --src "D:\商品原图" ^
+  --dst "D:\成品" ^
+  --platforms taobao,pdd ^
+  --bg white ^
+  --target-kb 500 ^
+  --resume
+
+<span class="c"># 返回码：0 全部成功 / 2 有失败 / 1 启动错误</span></code></pre>
+      <div class="cli-note">
+        <h3>常用参数</h3>
+        <ul>
+          <li><code>--platforms</code> 平台列表，逗号分隔</li>
+          <li><code>--bg</code> white / transparent / #RRGGBB</li>
+          <li><code>--no-matting</code> 只改尺寸不抠图</li>
+          <li><code>--quality</code> 1–100，默认 92</li>
+          <li><code>--target-kb</code> 目标体积，0 不限制</li>
+          <li><code>--workers</code> 并发数，建议等于 CPU 核数</li>
+          <li><code>--resume</code> 断点续跑</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="section-head">
+      <h2>常见问题</h2>
+      <p>关于模型、速度、透明底和效果边界的说明。</p>
+    </div>
+    <details>
+      <summary>需要联网吗？会上传我的商品图吗？</summary>
+      <p>不需要联网，也不会上传。抠图模型跑在本机 CPU 上，图片只在你的电脑里流转。下载包已内置模型，装好即可断网使用。</p>
+    </details>
+    <details>
+      <summary>处理速度大概多少？</summary>
+      <p>4 核 CPU、并发 4 的实测：100 张图 × 2 个平台 = 200 个文件，用时约 146 秒。图片越多越划算，因为模型只加载一次。</p>
+    </details>
+    <details>
+      <summary>玻璃、风挡这类半透明物体怎么处理？</summary>
+      <p>默认管线保留了半透明区域，不要开启「形态学后处理」，否则蒙版会被二值化，半透明部分会消失。</p>
+    </details>
+    <details>
+      <summary>一张图里有多个商品，会只保留一个吗？</summary>
+      <p>不会。模型会保留所有主体。需要点选分割（交互式）不在本工具范围内。</p>
+    </details>
+    <details>
+      <summary>平台尺寸变了怎么办？</summary>
+      <p>打开程序目录下的 <code class="inline-code">specs.yaml</code>，改一行尺寸即可，不用重新打包。请以各平台官方最新商品发布规则为准。</p>
+    </details>
+    <details>
+      <summary>支持 Mac 吗？</summary>
+      <p>目前只发布 Windows 版。源码是纯 Python，理论可在 macOS 上跑，但没做适配和测试。</p>
+    </details>
+  </section>
+
+  <section id="donate">
+    <div class="donate">
+      <div>
+        <h2>支持作者</h2>
+        <p>这个工具不收费，也没有广告。<br>
+        如果它帮你把一整批商品图一次处理完、省下一下午的重复劳动，愿意的话可以请我喝杯奶茶。<br>
+        不着急，觉得有用再说。</p>
+      </div>
+      <div class="qr">
+        <img src="assets/donate_qr.png" alt="微信赞赏码">
+        <span>微信扫码赞赏</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="disclaimer">
+      本工具只在本机处理图片，不收集、不上传任何数据，不连接任何平台接口。各平台商品图片规则会调整，<code class="inline-code">specs.yaml</code> 内的尺寸参数请以官方最新发布规则为准。抠图效果受源图质量影响，重要商品建议人工复核后再上架。
+    </div>
+  </section>
+
+  <footer>
+    © 2026 电商图片工具 · v1.0 · <a href="https://github.com/wangshanhai/ecom-img">GitHub</a> · <a href="https://github.com/wangshanhai/ecom-img/blob/main/LICENSE">MIT License</a>
+  </footer>
+</div>
+</body>
+</html>
